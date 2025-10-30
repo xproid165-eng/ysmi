@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Esta línea es clave para móviles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Cumpleaños querida yami 
+🍰 </title>
+    <!-- Incluimos Tailwind CSS para estilos rápidos y modernos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluimos Tone.js para la música -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* Usamos la fuente Inter para un look limpio */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0c0a18; /* Azul noche muy oscuro */
+            color: #f0f0f0;
+            overflow: hidden; /* Evita el scroll */
+            margin: 0;
+            padding: 0;
+            /* Evita el "bounce" en iOS */
+            position: fixed; 
+            width: 100%;
+            height: 100%;
+        }
+
+        /* El lienzo donde dibujaremos las estrellas */
+        #star-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Contenido superpuesto (Intro, Contador, Modales) */
+        .overlay-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            pointer-events: none; /* Permite hacer clic "a través" de él */
+        }
+        
+        /* Estilos para la intro */
+        #intro-screen {
+            pointer-events: auto; /* La intro sí es clickeable */
+            background-color: #0c0a18;
+            transition: opacity 1.5s ease-out;
+        }
+        #intro-screen h1, #intro-screen p {
+            opacity: 0;
+            animation: fadeIn 2s ease-out forwards;
+        }
+        #intro-screen p:nth-child(2) { animation-delay: 2s; }
+        #intro-screen p:nth-child(3) { animation-delay: 4s; }
+        #intro-screen button { 
+            animation-delay: 6s;
+            opacity: 0;
+            animation: fadeIn 2s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* Contador de estrellas */
+        #star-counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-weight: 500;
+            color: #fff;
+            background-color: rgba(0,0,0,0.3);
+            padding: 8px 16px;
+            border-radius: 99px;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        /* Ventana Modal para cada estrella */
+        #modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: #1a1a2e; /* Azul oscuro profundo */
+            color: #f0f0f0;
+            padding: 1.5rem 1rem; /* Más pequeño para móviles */
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        @media (min-width: 640px) {
+            .modal-content {
+                padding: 2.5rem; /* Padding original para pantallas grandes */
+            }
+        }
+        #modal.active .modal-content {
+            transform: scale(1);
+        }
+        .modal-content img {
+            max-height: 200px;
+            width: auto;
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 0 auto 1.5rem auto;
+        }
+        .modal-content h2 {
+            color: #fbc2eb; /* Rosa suave */
+            margin-bottom: 1rem;
+        }
+        .modal-content p {
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        /* Botón genérico */
+        .btn {
+            display: inline-block;
+            background-color: #fbc2eb;
+            color: #1a1a2e;
+            padding: 12px 30px;
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: 50px;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            background-color: #fa99e0;
+        }
+        
+        /* Botón de revelación final */
+        #reveal-button {
+            z-index: 50;
+            pointer-events: auto;
+            position: absolute;
+            bottom: 10%;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1s, transform 1s;
+        }
+
+        /* Mensaje Final */
+        #final-message {
+            z-index: 40;
+            opacity: 0;
+            transition: opacity 2.5s ease-in 1s;
+            max-width: 600px;
+            padding: 20px;
+        }
+        #final-message h1 {
+            color: #fbc2eb;
+            margin-bottom: 1.5rem;
+        }
+        #final-message p {
+            line-height: 1.7;
+        }
+        #final-message .signature {
+            font-weight: 700;
+            color: #fa99e0;
+            margin-top: 2rem;
+            font-family: 'Brush Script MT', 'cursive';
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- El lienzo donde ocurre la magia -->
+    <canvas id="star-canvas"></canvas>
+
+    <!-- 1. Pantalla de Introducción -->
+    <div id="intro-screen" class="overlay-content p-4">
+        <h1 class="text-5xl md:text-6xl font-bold text-white mb-6">Mi querida yami.</h1>
+        <p class="text-xl md:text-2xl text-gray-300">Durante 23 años, has estado creando tu propio universo...</p>
+        <p class="text-xl md:text-2xl text-gray-300 mb-12">...sin siquiera saberlo.</p>
+        <button id="start-button" class="btn text-xl md:text-2xl px-12 py-4">Toca para encender las estrellas</button>
+    </div>
+
+    <!-- 2. Contador de Estrellas -->
+    <div id="star-counter" class="text-sm sm:text-base">Estrellas: 0 / 23</div>
+
+    <!-- 3. Botón de Revelación (aparece al final) -->
+    <div class="overlay-content">
+        <button id="reveal-button" class="btn text-base">Revelar tu Constelación</button>
+    </div>
+    
+    <!-- 4. Mensaje Final (aparece después de revelar) -->
+    <div id="final-message" class="overlay-content">
+        <h1 class="text-4xl md:text-5xl font-bold">Feliz Cumpleaños, Yami.</h1>
+        <p class="text-lg md:text-xl">Esta es tu galaxia. El impacto que has tenido. La luz que has creado.</p>
+        <p class="text-lg md:text-xl">Y lo más increíble... es que el cielo apenas comienza a llenarse.</p>
+        <p class="text-lg md:text-xl">Por un año nuevo lleno de más estrellas. Te adoro.</p>
+        <p class="signature text-2xl md:text-3xl">Con todo mi amor,<br>Anduar</p>
+    </div>
+
+    <!-- 5. Ventana Modal (Pop-up) -->
+    <div id="modal">
+        <div class="modal-content">
+            <!-- Imagen de placeholder -->
+            <img id="modal-image" src="https://placehold.co/400x200/fbc2eb/1a1a2e?text=Recuerdo" alt="Recuerdo">
+            <h2 id="modal-title" class="text-2xl font-bold">Título de la Estrella</h2>
+            <p id="modal-message" class="text-base">Mensaje personalizado irá aquí.</p>
+            <button id="modal-close-btn" class="btn text-base">Cerrar</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Configuración del Canvas y Estrellas ---
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let mouse = { x: undefined, y: undefined };
+        let stars = []; // Array para las estrellas de relleno
+        let specialStars = []; // Array para las 23 estrellas especiales
+        let foundStars = 0;
+        let gameStarted = false;
+        let drawingConstellation = false;
+        let revealPhase = false;
+
+        // --- Elementos del DOM ---
+        const introScreen = document.getElementById('intro-screen');
+        const startButton = document.getElementById('start-button');
+        const starCounter = document.getElementById('star-counter');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalImage = document.getElementById('modal-image');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const revealButton = document.getElementById('reveal-button');
+        const finalMessage = document.getElementById('final-message');
+
+        // --- Datos de las 23 Estrellas (¡Aquí pones tu contenido!) ---
+        // TODO: Edita las URLs de las imágenes. He escrito los mensajes por ti.
+        const starData = [
+            // El "2"
+            { x: 0.2, y: 0.3, title: "Estrella 1: Tu Sonrisa", message: "Es la luz más rápida del universo. La forma en que se ilumina tu cara... ilumina todo lo demás. ¡Nunca dejes de sonreír así!", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Sonrisa" },
+            { x: 0.3, y: 0.2, title: "Estrella 2: Tu Risa", message: "Ese sonido es pura magia. Tiene el poder de cambiar un mal día en un instante. Gracias por todas esas risas.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Risa" },
+            { x: 0.4, y: 0.2, title: "Estrella 3: Tu Lealtad", message: "Eres el ancla. La persona que *siempre* está. Esa lealtad es una estrella polar, y qué suerte tiene quien puede navegar contigo.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Lealtad" },
+            { x: 0.5, y: 0.3, title: "Estrella 4: Tu Creatividad", message: "La forma en que ves el mundo... es única. Conviertes lo ordinario en algo especial. Sigue pintando tu propio cielo.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Creatividad" },
+            { x: 0.5, y: 0.4, title: "Estrella 5: Metas", message: "Vas a cumplir todos tus sueños y anhelos; pronto te verás convertida en la enfermera increíble que siempre soñaste ser.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tus+Metas" },
+            { x: 0.4, y: 0.5, title: "Estrella 6: Yami", message: "'¡Yami! ¡Feliz cumpleaños! Eres pura luz y energía. ¡Te queremos! Sigue brillando.'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Felicidades+yami" },
+            { x: 0.3, y: 0.6, title: "Estrella 7: Voz", message: "'Felices 23 a la mejor. Gracias por ser tú y por todas las aventuras. ¡Celebra en grande!'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Voz" },
+            { x: 0.2, y: 0.7, title: "Estrella 8: Tu Pasión", message: "Cuando algo te importa, te enciendes. Esa pasión es tu motor y es increíble de ver. No la pierdas nunca.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Pasion" },
+            { x: 0.3, y: 0.8, title: "Estrella 9: Tu Inteligencia", message: "No solo por lo que sabes, sino por cómo piensas. Eres brillante, aguda y siempre un paso adelante. Admiro eso.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Inteligencia" },
+            { x: 0.4, y: 0.8, title: "Estrella 10: Momentos simples", message: "Lo bonito contigo es que no hace falta mucho para pasarla bien. Tienes ese don de hacer que lo simple se sienta especial", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Momentos"},
+            { x: 0.5, y: 0.8, title: "Estrella 11: Tu Fortaleza", message: "Has superado tanto. Eres más fuerte de lo que crees y eres una inspiración, incluso cuando no te das cuenta.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Fortaleza" },
+            // El "3"
+            { x: 0.6, y: 0.2, title: "Estrella 12: Tu Valentía", message: "Por atreverte a ser 100% tú, sin pedir disculpas. El mundo necesita más de esa valentía.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Valentia" },
+            { x: 0.7, y: 0.2, title: "Estrella 13: Ese Consejo", message: "Hubo un día que necesitaba un consejo... y tú dijiste justo lo que necesitaba oír. Gracias por esa sabiduría.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Sabiduria" },
+            { x: 0.8, y: 0.3, title: "Estrella 14: Reyna", message: "'¡Feliz cumpleaños, Yami! ¡Que este año te traiga todo lo que mereces! ¡Un abrazo gigante!'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Reyna" },
+            { x: 0.7, y: 0.4, title: "Estrella 15: Tu luz", message: "Aunque no lo notes, inspiras a los que te rodean. Esa luz tuya se nota.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Luz" },
+            { x: 0.6, y: 0.5, title: "Estrella 16: Tus Avances", message: "Miras atrás y ves cuánto has crecido. Miras adelante y sabes que aún queda mucho por conquistar.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tus+Avances" },
+            { x: 0.8, y: 0.6, title: "Estrella 17: Tu Futuro Brillante", message: "Esto no es una estrella, es un cometa. Estás destinada a cosas increíbles. Estamos aquí para aplaudirte en primera fila.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Futuro" },
+            { x: 0.7, y: 0.7, title: "Estrella 18: Felicidad", message: "'¡Feliz cumpleaños, Yami! Estamos tan orgullosos de la mujer en la que te has convertido. ¡Te amamos!'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Felicidades" },
+            { x: 0.6, y: 0.8, title: "Estrella 19: Futuro", message: "El futuro te guarda cosas maravillosas, más grandes de lo que imaginas. Sigue confiando, sigue brillando… lo mejor está apenas por comenzar", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Momentos" },
+            { x: 0.8, y: 0.5, title: "Estrella 20: Yamiles", message: "'¡YAMIIII! ¡Felices 23! Eres increíble, no cambies nunca. ¡A celebrar!'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=yamis" },
+            { x: 0.7, y: 0.5, title: "Estrella 21: Tu Corazón", message: "La forma en que cuidas a los demás. Tu empatía y tu bondad son, sin duda, las estrellas más brillantes de tu galaxia.", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Tu+Corazon" },
+            { x: 0.7, y: 0.6, title: "Estrella 22: Brindis por Ti", message: "'Un brindis por ti, por los 23, por todo lo que has logrado y por lo que viene. ¡Salud!'", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=Brindis" },
+            { x: 0.8, y: 0.7, title: "Estrella 23: El Comienzo", message: "Porque esto no es el final, es solo el capítulo 23. Tu universo apenas está comenzando a expandirse. ¡Feliz cumpleaños, Yami!", image: "https://placehold.co/400x200/fbc2eb/1a1a2e?text=El+Comienzo" },
+        ];
+
+
+        // --- Clases de Objetos ---
+        class Star {
+            constructor(x, y, radius, color, glow) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.color = color;
+                this.glow = glow;
+                this.opacity = 0.1 + Math.random() * 0.3;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                if (this.glow) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = this.glow;
+                }
+                ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            updateOpacity() {
+                if (!revealPhase) {
+                    this.opacity = 0.1 + Math.random() * 0.3;
+                } else {
+                    // Desvanecer las estrellas de relleno
+                    if (this.opacity > 0) {
+                        this.opacity -= 0.01;
+                    }
+                }
+            }
+        }
+
+        class SpecialStar {
+            constructor(x, y, data) {
+                this.x = x;
+                this.y = y;
+                this.data = data;
+                this.radius = 4;
+                this.found = false;
+                this.hoverGlow = false;
+            }
+
+            draw() {
+                ctx.beginPath();
+                
+                let radius = this.radius;
+                let color = '255, 255, 255'; // Blanco
+                let glow = null;
+
+                if (this.found) {
+                    radius = 6;
+                    color = '251, 194, 235'; // Rosa
+                    glow = 'rgba(251, 194, 235, 0.8)';
+                } else if (this.hoverGlow) {
+                    radius = 8;
+                    glow = 'rgba(255, 255, 255, 0.8)';
+                }
+
+                if (glow) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = glow;
+                }
+                
+                ctx.arc(this.x, this.y, radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = `rgb(${color})`;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            updateHover(mouseX, mouseY) {
+                if (revealPhase || this.found) {
+                    this.hoverGlow = false;
+                    return;
+                }
+                let dist = Math.hypot(this.x - mouseX, this.y - mouseY);
+                this.hoverGlow = dist < 20; // Área de detección de 20px
+            }
+
+            findStar() {
+                if (this.found || revealPhase) return false;
+                
+                this.found = true;
+                foundStars++;
+                updateCounter();
+                showModal(this.data);
+                return true; // Estrella encontrada
+            }
+        }
+
+        // --- Funciones Principales ---
+        function init() {
+            // Recalcular tamaño de canvas
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Limpiar arrays
+            stars = [];
+            specialStars = [];
+            
+            // Crear estrellas de relleno
+            let starCount = window.innerWidth < 600 ? 100 : 200; // Menos estrellas en móvil
+            for (let i = 0; i < starCount; i++) {
+                let x = Math.random() * canvas.width;
+                let y = Math.random() * canvas.height;
+                let radius = Math.random() * 1.5;
+                stars.push(new Star(x, y, radius, '255, 255, 255'));
+            }
+
+            // Crear las 23 estrellas especiales
+            starData.forEach(data => {
+                let x = data.x * canvas.width;
+                let y = data.y * canvas.height;
+                specialStars.push(new SpecialStar(x, y, data));
+            });
+            
+            // Repintar estrellas encontradas
+            if (gameStarted) {
+                let foundData = specialStars.filter((s, i) => starData[i].found).length;
+                specialStars.forEach((star, i) => {
+                    if (i < foundStars) {
+                        star.found = true;
+                    }
+                });
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar estrellas de relleno
+            stars.forEach(star => {
+                star.updateOpacity();
+                star.draw();
+            });
+            
+            // Dibujar estrellas especiales
+            if (gameStarted) {
+                specialStars.forEach(star => {
+                    star.updateHover(mouse.x, mouse.y); // Actualiza el brillo en PC
+                    star.draw();
+                });
+            }
+
+            // Dibujar la constelación
+            if (drawingConstellation) {
+                drawConstellationLines();
+            }
+        }
+        
+        function drawConstellationLines() {
+            // --- Estilo de Línea Común ---
+            ctx.strokeStyle = 'rgba(251, 194, 235, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = 'rgba(251, 194, 235, 1)';
+
+            // --- Dibujar el "2" ---
+            ctx.beginPath(); // Empezar el path del "2"
+            ctx.moveTo(specialStars[0].x, specialStars[0].y);
+            
+            const order2 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+            order2.forEach(i => ctx.lineTo(specialStars[i].x, specialStars[i].y));
+            ctx.stroke(); // ¡Dibujar el "2" terminado!
+
+            // --- Dibujar el "3" (NUEVA LÓGICA MEJORADA) ---
+            ctx.beginPath(); // ¡Empezar un NUEVO path para el "3"!
+            
+            // Curva Superior
+            // Trazado: 11 -> 12 -> 13 -> 19 -> 20 -> 15
+            const order3_top = [12, 13, 19, 20, 15]; 
+            ctx.moveTo(specialStars[11].x, specialStars[11].y); // Inicia en 11 (top-left del 3)
+            order3_top.forEach(i => ctx.lineTo(specialStars[i].x, specialStars[i].y));
+
+            // Curva Inferior
+            // Trazado: (desde 15) -> 20 -> 21 -> 16 -> 22 -> 17 -> 18
+            const order3_bottom = [20, 21, 16, 22, 17, 18]; 
+            order3_bottom.forEach(i => ctx.lineTo(specialStars[i].x, specialStars[i].y));
+
+            ctx.stroke(); // ¡Dibujar el "3" terminado!
+
+            // Limpiar la sombra para el resto de la animación
+            ctx.shadowBlur = 0;
+        }
+
+        function updateCounter() {
+            starCounter.textContent = `Estrellas: ${foundStars} / 23`;
+            if (foundStars === 23) {
+                // ¡Juego completado!
+                setTimeout(() => {
+                    revealButton.style.opacity = '1';
+                    revealButton.style.transform = 'translateY(0)';
+                }, 1000);
+            }
+        }
+
+        function showModal(data) {
+            modalTitle.textContent = data.title;
+            modalMessage.textContent = data.message;
+            modalImage.src = data.image;
+            // Fallback de imagen
+            modalImage.onerror = () => {
+                modalImage.src = 'https://placehold.co/400x200/fbc2eb/1a1a2e?text=Error+al+cargar';
+            };
+            modal.classList.add('active');
+        }
+
+        function hideModal() {
+            modal.classList.remove('active');
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', () => {
+            introScreen.style.opacity = '0';
+            
+            // Iniciar la música ambiental suave
+            startAmbientMusic();
+
+            setTimeout(() => {
+                introScreen.style.display = 'none';
+                gameStarted = true;
+                starCounter.style.opacity = '1';
+            }, 1500); // Espera a que termine la animación
+        });
+
+        modalCloseBtn.addEventListener('click', hideModal);
+
+        // --- PARA ESCRITORIO (PC) ---
+        canvas.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        
+        canvas.addEventListener('click', (e) => {
+            if (!gameStarted || revealPhase) return;
+            
+            for (let star of specialStars) {
+                let dist = Math.hypot(star.x - e.clientX, star.y - e.clientY);
+                if (dist < 20) { // 20px de radio de clic
+                    if (star.findStar()) break; // La encuentra y rompe el bucle
+                }
+            }
+        });
+        
+        // --- PARA MÓVILES (TÁCTIL) ---
+        canvas.addEventListener('touchstart', (e) => {
+            if (!gameStarted || revealPhase) return;
+            
+            // Previene el "click" fantasma después del toque
+            e.preventDefault(); 
+            
+            let touch = e.touches[0]; // Primer dedo
+            if (!touch) return;
+
+            for (let star of specialStars) {
+                let dist = Math.hypot(star.x - touch.clientX, star.y - touch.clientY);
+                if (dist < 25) { // Un radio un poco más grande para dedos
+                    if (star.findStar()) break; // La encuentra y rompe el bucle
+                }
+            }
+        }, { passive: false }); // passive:false es necesario para e.preventDefault()
+
+
+        revealButton.addEventListener('click', () => {
+            revealPhase = true;
+            drawingConstellation = true;
+            
+            // Ocultar botón y contador
+            revealButton.style.opacity = '0';
+            starCounter.style.opacity = '0';
+            
+            // Mostrar mensaje final
+            setTimeout(() => {
+                finalMessage.style.opacity = '1';
+            }, 1000); // Dar tiempo a que se dibujen las líneas
+        });
+        
+        // Reajustar todo si la ventana cambia de tamaño
+        window.addEventListener('resize', () => {
+            init(); // Reiniciar estrellas en sus nuevas posiciones
+            // Forzar el repintado inmediato
+            animate(); 
+            if(drawingConstellation) drawConstellationLines();
+        });
+
+        // --- Función de Música ---
+        function startAmbientMusic() {
+            // Asegurarse de que el contexto de audio se inicie con el gesto del usuario
+            Tone.start();
+
+            // Crear un sintetizador suave
+            const synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: {
+                    type: "fatsawtooth",
+                    count: 3,
+                    spread: 30
+                },
+                envelope: {
+                    attack: 0.01,
+                    decay: 0.1,
+                    sustain: 0.5,
+                    release: 0.4,
+                    attackCurve: "exponential"
+                }
+            }).toDestination();
+            synth.volume.value = -18; // Bajar el volumen para que sea ambiental
+
+            // Un arpegio suave en una escala pentatónica (suena etéreo)
+            const notes = ["C4", "E4", "G4", "A4", "C5", "E5"];
+            let noteIndex = 0;
+
+            // Un bucle que toca una nota cada medio segundo
+            const loop = new Tone.Loop(time => {
+                let note = notes[noteIndex % notes.length];
+                synth.triggerAttackRelease(note, "8n", time);
+                noteIndex++;
+            }, "4n").start(0); // "4n" = cada negra
+
+            // Iniciar el transporte de Tone.js
+            Tone.Transport.start();
+        }
+
+        // Iniciar todo
+        init();
+        animate(); // <- Esta línea faltaba en el código anterior, la he re-agregado
+
+    </script>
+
+</body>
+</html>
